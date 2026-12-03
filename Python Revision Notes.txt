@@ -95,34 +95,34 @@ bytearray => mutable binary data for sending and receiving
 memoryview => efficient access to existing binary data without creating a new copy 
 
 
-Feature           | List                | Tuple               | Set                 | Frozenset
-------------------|---------------------|---------------------|----------------------|---------------------
-Preferred Syntax  | [1, 2, 3]           | (1, 2, 3)           | {1, 2, 3}            | frozenset([1, 2, 3])
-------------------|---------------------|---------------------|----------------------|---------------------
-Mutable?          | Yes                 | No                  | Yes                  | No
-------------------|---------------------|---------------------|----------------------|---------------------
-Ordered?          | Yes                 | Yes                 | No                   | No
-------------------|---------------------|---------------------|----------------------|---------------------
-Indexable?        | Yes                 | Yes                 | No                   | No
-------------------|---------------------|---------------------|----------------------|---------------------
-Slicing?          | Yes                 | Yes                 | No                   | No
-------------------|---------------------|---------------------|----------------------|---------------------
-Duplicates?       | Allowed             | Allowed             | Not Allowed          | Not Allowed
-------------------|---------------------|---------------------|----------------------|---------------------
-Hashable?         | No                  | Yes*                | No                   | Yes
-------------------|---------------------|---------------------|----------------------|---------------------
-Nested type?      | Yes                 | Yes                 | tuple, frozenset     | tuple, frozenset
-------------------|---------------------|---------------------|----------------------|---------------------
-Null Values?      | Yes                 | Yes                 | Yes (only one None)  | Yes (only one None)
-------------------|---------------------|---------------------|----------------------|---------------------
-Mix Data Type?    | Yes                 | Yes                 | Yes 		     | Yes
-------------------|---------------------|---------------------|----------------------|---------------------
-Speed (membership)| O(n)                | O(n)                | O(1)                 | O(1)
-------------------|---------------------|---------------------|----------------------|---------------------
-Memory Usage      | High                | Low                 | Medium               | Medium
-------------------|---------------------|---------------------|----------------------|---------------------
-When to Use       | Dynamic data        | Fixed/Read-only data| Unique items         | Immutable unique items
-------------------|---------------------|---------------------|----------------------|---------------------
+Feature           | List                | Tuple               | Set                  | Frozenset              | Dict                      |
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
+Preferred Syntax  | [1, 2, 3]           | (1, 2, 3)           | {1, 2, 3}            | frozenset([1, 2, 3])   | {"a": 1, "b": 2}
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
+Mutable?          | Yes                 | No                  | Yes                  | No                     | Yes                  
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
+Ordered?          | Yes                 | Yes                 | No                   | No                     | Yes                 
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
+Indexable?        | Yes                 | Yes                 | No                   | No                     | No                   
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
+Slicing?          | Yes                 | Yes                 | No                   | No                     | No                  
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
+Duplicates?       | Allowed             | Allowed             | Not Allowed          | Not Allowed            | Keys: no, values: yes                  
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
+Hashable?         | No                  | Yes*                | No                   | Yes                    | No                   
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
+Nested type?      | Yes                 | Yes                 | tuple, frozenset     | tuple, frozenset       |Keys: hashable, values: yes
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
+Null Values?      | Yes                 | Yes                 | Yes (only one None)  | Yes (only one None)    |Keys: once, values: yes
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
+Mix Data Type?    | Yes                 | Yes                 | Yes 		         | Yes                    | Yes
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
+Speed (membership)| O(n)                | O(n)                | O(1)                 | O(1)                   | O(1)
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
+Memory Usage      | High                | Low                 | Medium               | Medium                 | Highest
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
+When to Use       | Dynamic data        | Fixed/Read-only data| Unique items         | Immutable unique items | Key-value mappings 
+------------------|---------------------|---------------------|----------------------|------------------------|----------------------------
 
 * Tuple is only hashable if all elements inside it are hashable
 * Set/ Frozenset are considered unordered (even if insertion order may appear preserved in Python 3.7+)
@@ -368,6 +368,12 @@ def show_input(*args, **kwargs):
   print("Keyword arguments:", kwargs)
 
 show_input("apple", "banana", "cherry", name="hui", age=18, grade="A")
+
+Python functions are called by object reference. Each arguments is a reference to an object. 
+** The function can mutate the object, but rebinding its parameter does not affect the variable defined outside the function **
+
+Mutate => changing the content/ state of an existing object
+Rebinding => assigning a new object to the variable
 
 Python Scope => defines the visibility and lifetime of variables within different parts of a program
 if, for and while statements do not create new scope. so variables created inside these statements belong to the global scope for outside functions, or local scope inside functions 
@@ -1010,6 +1016,24 @@ print(type(n))  # <class 'int'>                     | print(type(n))  # <class '
                                                     |     print(n)  # 2, 4, 6
                                                     | print(n)  # 6
                                                     | print(type(n))  # <class 'int'>
+----------------------------------------------------|---------------------------------------------------------------------------------------------
+
+def outer(x):
+    def inner(y):
+        return x+y
+    return inner(10)
+
+result = outer(5)
+print(result)
+# ----------------------------#
+def outer(x):
+    def inner(y):
+        return x+y
+    return inner
+
+add = outer(5)
+result = add(10)
+print(result)
 
 Python callback function => a function is passed as an argument to another function 
 
