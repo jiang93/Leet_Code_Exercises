@@ -293,14 +293,49 @@ Loops and Control statements in C
 
 Functions in C
 A block of code that can be called to perform a specific task. 
+It consist of 2 parts: function declaration and function definition
 
-Defining a function in C 
 1. Function declaration => tells complier about function name, parameter, and return type.
    return_type function_name(para1_type para1_name, para2_type para2_name, ...)
 2. Funcion definition => body/code/statement of the function 
 
-Calling a function in C 
-1. Call by value => pass a copy of argument's value into the parameter 
+Function declaration/ prototype in C => introduct function to the complier. 
+Function prototype is a kind of declaration that specifies function parameter and return type.
+** Complier 
+Ways for define function declaration/ prototype
+
+1. int function_name(); // declaration
+2. int function_name(int, int); // declaration & prototype
+3. int function_name (int a, int b); // declaration & prototype (commonly used)
+4. int function_name(int a, int b) { // definition
+    return a+b; 
+}
+
+A seperate function declaration is needed if the function definition is not visible before the function is called. 
+If the function definition appears before calling it, it also acts a function declaration so a seperate declaration is unnecessary
+
+1. missing of function declaration/ missing or wrong return type in declaration => may result in complile time error (C23 standard)
+2. missing of function definition => result in link time error
+
+main function in C standard program
+A C program must have exactly one main() function which servers as the entry point for program execution
+
+- int main()/ int main(void)
+- int main(int argc, char *argv[]) => argc and argv are parameter name for argument count and argument vectors, they can be renamed
+
+main function exit 
+1. use exit() function => terminates the entire program and hands the control to OS 
+   exit(0)/ exit(EXIT_SUCCESS) => reports success exit  
+   exit(1)/ exit(EXIT_FAILURE) => reports error exit 
+
+2. use return statement => ends current function and returns Control to the caller   
+   return 0 => report success 
+   return 1/ non-zero => report error/ failure
+   ** in a C function, return statement will return the result and control to the caller function ** 
+
+Calling a function in C
+
+1. Call by value (default calling method) => pass a copy of argument's value into the parameter 
 2. Call by reference => pass a copy of argument's address into the parameter
    - pointer/ deference operator (* | asterisk)
    - address operator (& | ampersand)
@@ -371,44 +406,60 @@ int main(void){
     printf("a is %d", a);
     return 0;
 }
+nested function in C => standard C(ISO C) does not support nested function definitions.
+** GNU C which is the Standard C with extra rules support nested function definitions **
+-----------------------------------------------------------------------------------------
+#include <stdio.h>
 
-Function declaration/ prototype in C
-
-Function declaration introduct function to the complier. function prototype is a kind of declaration that specifies its parameter type.
-Ways for define function declaration/ prototype
-
-1. int function_name(); // declaration
-2. int function_name(int, int); // declaration & prototype
-3. int function_name (int a, int b); // declaration & prototype (commonly used)
-4. int function_name(int a, int b) { // definition
-    return a+b; 
+int outer(int x) {
+   int bonus = 100;
+   int inner(int y) # standard C does not support nested function definition 
+   {  
+      return x + y + bonus;
+   }
+    return inner(100);
 }
 
-** A seperate function declaration is needed if the function definition is not visible before the function is called. 
-   If the function definition appears before calling it, it also acts a function declaration so a seperate declaration is unnecessary **
-   
-main function in C standard program
-A C program must have exactly one main() function which servers as the entry point for program execution
+int main(void)
+{
+    int total = outer(5);
+    printf("%d\n", total);
+    return 0;
+}
+-----------------------------------------------------------------------------------------
+#include <stdio.h>
 
-- int main()/ int main(void)
-- int main(int argc, char *argv[]) => argc and argv are parameter name for argument count and argument vectors, they can be renamed
+int outer(int x) 
+{
+    int inner(int y); # function declaration inside a definition
+    return inner(x + 100);
+}
 
-main function exit 
-1. use exit() function => terminates the entire program
-   exit(0)/ exit(EXIT_SUCCESS) => reports success exit  
-   exit(1)/ exit(EXIT_FAILURE) => reports error exit 
+int inner(int y) {
+    int bonus = 100;
+    return y + bonus;
+}
 
-2. use return statement => ends current function and returns Control to the caller   
-   return 0 => report success 
-   return 1/ non-zero => report error/ failure
-   ** in a C function, return statement will return the result and control to the caller ** 
-
-variadic function in C => accepts a variable number of arguments 
+int main(void)
+{
+    int total = outer(5);
+    printf("%d\n", total);
+    return 0;
+}
+-----------------------------------------------------------------------------------------
+variadic function in C => accepts a variable number of arguments (stdarg.h)
 callback function in C => a function is passed as an argument to another function. In C, callback is implemented using a function pointer.
 
 ** A function pointer is a variable that stores the address of a function. **
 -  return_type (*function_ptr_name)(parameter_types) = function_name
--  int (*func_ptr)(int, int) = add OR int (*func_ptr)(int a, int b) = add where paramter names are optional 
+-  int (*func_ptr)(int, int) = add OR int (*func_ptr)(int a, int b) = add where paramter names are optional
+   ** both int (*func_ptr)(int, int) = add AND int (*func_ptr)(int, int) = &add are valid. & is optional and redundant
+   -  func_ptr(parameters) AND (*func_ptr)(parameters) both are valid. func_ptr() calls the function that func_ptr is pointing to
+
+
+** A function returning a pointer is a normal function. **
+- return_type *function_name(parameters)
+- int *add(int a, int b) => a normal function returning a pointer to int
 --------------------------------------------------------------------------------
 #include <stdio.h>
 
@@ -435,11 +486,12 @@ int main() {
     
     // func_ptr is the function pointer that stores the address of hello function
     //  void (*func_ptr)(char *) = hello is equivalent to void (*func_ptr)(char *) = &hello
+    // void (*func_ptr2)(char *) = greet is equivalent to void (*func_ptr2)(char *) = &greet;
     void (*func_ptr1)(void) = hello;
     void (*func_ptr2)(char *) = greet;
     
-    func_ptr1();
-    func_ptr2("How are you?");
+    func_ptr1(); // (*func_ptr1)()
+    func_ptr2("How are you?"); // (*func_ptr2)("How are you?")
     
     // callback function is a function passed as an argument to another function
     multi_print("I am fine", callback_func);
@@ -447,12 +499,50 @@ int main() {
     return 0;
 }
 --------------------------------------------------------------------------------
-
-
-1. synchronous callback => caller function waits for callbacl function to finish before continuing with the rest of its code. 
+1. synchronous callback => caller function waits for callback function to finish before continuing with the rest of its code. 
 2. asynchronous callback => caller function continuing with other code, and the callback function runs after a specific task or an event occurs. 
 
+Return statement in C:
+- return statement terminates the execution of a function and returns the control to a caller function.
+- every function should have a return statement as its last statement 
+- return value_or_expression | return statement is optional for void functions as no values hand back to caller function
+- each function can only return one value_or_expression. Array, string and heap are returned as pointers
+--------------------------------------------------------------------------------
+void greet() {
+    printf("Hello\n");
+    return; // optional
+}
 
+int main() {
+    greet()
+    return 0;
+}
+--------------------------------------------------------------------------------
+recursive function in C => a function calls itself repeatedly until it hits the base condition
+predefined identifier __func__ => special identifier automatically avaliable inside every function that represents the current function as a string
 
+Scope in C => defines where a variable is visible and accessible.
+1. local variable => defined inside a function or a block 
+2. global variable => defined outside of all function
+   - extern int x => declare int x exists in another source file
+3. formal parameter => in the function definitions, it is an auto variable that exists inside the function
+4. static variable => initialized once and preserves its value until the program ends
+
+Array in C => a sequential collection of elements of the same data type occupying one continuous block of memory. The size of array depends on its data type.
+- type array_name[size] = {value_1, value_2, ...} | type array_name[] = {value_1, value_2, ...}
+- passing array to functions => it is automatically decays to the address of the first element
+  1. int function_name(int array_name[size]) => complier ignores the size 
+  2. int function_name(int array_name[])
+  3. int function_name(int *array_name) 
+- a pointer point to an array
+  int numbers[3] = {10, 20, 30};
+  // numbers | &numbers[0] both valid, they both points to address of the 1st element 
+  int *array_ptr = numbers; 
+  1. address
+     - ptr => address of first element
+     - (ptr + i) => address of subsequent element
+  2. dereference => access the value stored at the address 
+     - *ptr | ptr[0] => value of first element 
+     - *(ptr + i) | ptr[i] => value of subsequent element
 
 Pointer and multithreading, realtime RTOS, RTOS
