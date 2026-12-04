@@ -598,6 +598,7 @@ storage-class specifiers in C => controls the storage duration, scope and linkag
 
 
 Array in C => a sequential collection of elements of the same data type occupying one continuous block of memory. The size of array depends on its data type.
+Array is used to store and manipulate the same type of data, the element in an array are stored in adjcent locations allowing constant O(1) random access by index.
 - type array_name[size] = {value_1, value_2, ...} | type array_name[] = {value_1, value_2, ...}
 - passing array to functions => it is automatically decays to the address of the first element
   1. int function_name(int array_name[size]) => complier ignores the size 
