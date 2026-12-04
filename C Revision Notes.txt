@@ -451,13 +451,14 @@ variadic function in C => accepts a variable number of arguments (stdarg.h)
 callback function in C => a function is passed as an argument to another function. In C, callback is implemented using a function pointer.
 
 ** A function pointer is a variable that stores the address of a function. **
--  return_type (*function_ptr_name)(parameter_types) = function_name
+The function pointer must point to a function with a compatible return type and parameter types
+
+-  return_type (*function_ptr_name)(parameter_types) = function_name (& is optional for assigning a function)
 -  int (*func_ptr)(int, int) = add OR int (*func_ptr)(int a, int b) = add where paramter names are optional
-   ** both int (*func_ptr)(int, int) = add AND int (*func_ptr)(int, int) = &add are valid. & is optional and redundant
-   -  func_ptr(parameters) AND (*func_ptr)(parameters) both are valid. func_ptr() calls the function that func_ptr is pointing to
+   ** both int (*func_ptr)(int, int) = add AND int (*func_ptr)(int, int) = &add are valid
+   -  func_ptr(parameters) AND (*func_ptr)(parameters) both are valid. func_ptr() calls the function it pointing to
 
-
-** A function returning a pointer is a normal function. **
+** A normal function returning a pointer**
 - return_type *function_name(parameters)
 - int *add(int a, int b) => a normal function returning a pointer to int
 --------------------------------------------------------------------------------
@@ -502,6 +503,56 @@ int main() {
 1. synchronous callback => caller function waits for callback function to finish before continuing with the rest of its code. 
 2. asynchronous callback => caller function continuing with other code, and the callback function runs after a specific task or an event occurs. 
 
+#include <stdio.h>
+#include <signal.h>
+#include <unistd.h>
+
+/* 
+Callback function is a function pass as an argument into another function.
+In C, callback function is implemented using function pointer.
+Function pointer is a variable that stores the address of a function. 
+    return_type (*function_pointer_name)(parameter_types) = function name
+Callback can be synchonous and asynchonous. 
+- synchonous callback runs immediate when a function calls it
+- aynschonous callback runs it later when an event occurs, or a timer expires
+*/
+
+// const char => read-only variable, static => restricts variable to current source code file
+static const char async_call_msg[] = "Running asynchronous callback!\n";
+
+// void => function return type, static => restricts function to current source code file
+static void async_handler(int sig)
+{
+    (void)sig;
+    (void)write(STDOUT_FILENO, async_call_msg, sizeof async_call_msg - 1);
+}
+
+static void callback_func(void)
+{
+    puts("Running synchronous callback!");
+}
+
+static void sync_handler(void (*async_callback_func)(void)) 
+{
+    async_callback_func();
+}
+
+int main(void)
+{
+    puts("Registering asynchronous callback handler...");
+    puts("continue main...");
+    signal(SIGALRM, async_handler); // register async_handler function to OS for SIGALRM
+    alarm(3); // kernel sends SIGALRM to this process (main function) in 3s
+    
+    puts("Registering synchronous callback...");
+    sync_handler(callback_func);
+    
+    sleep(3); // keep the main function alive for 3s
+    puts("main done");
+    
+    return 0;
+}
+
 Return statement in C:
 - return statement terminates the execution of a function and returns the control to a caller function.
 - every function should have a return statement as its last statement 
@@ -510,7 +561,7 @@ Return statement in C:
 --------------------------------------------------------------------------------
 void greet() {
     printf("Hello\n");
-    return; // optional
+    return; // optional, it means return to the caller with no value
 }
 
 int main() {
@@ -521,12 +572,30 @@ int main() {
 recursive function in C => a function calls itself repeatedly until it hits the base condition
 predefined identifier __func__ => special identifier automatically avaliable inside every function that represents the current function as a string
 
+int factorial(int n)
+{
+    printf("current function: %s\n", __func__); // factorial
+
+    if (n <= 1) // base condition 
+    {
+        return 1;
+    }
+    return n * factorial(n - 1); // recursive case
+}
+
 Scope in C => defines where a variable is visible and accessible.
 1. local variable => defined inside a function or a block 
 2. global variable => defined outside of all function
    - extern int x => declare int x exists in another source file
-3. formal parameter => in the function definitions, it is an auto variable that exists inside the function
-4. static variable => initialized once and preserves its value until the program ends
+3. formal parameter => exist in the function definitions, local to the function invocation
+4. static variable => At block scope inside a function, it is initialized once and preserves the value until the program ends. At file scope outside of functions, it is restricted to the current source code file.
+
+storage-class specifiers in C => controls the storage duration, scope and linkage of the variable and function:
+1. auto => default storage class, auto in a = 5 is same as int a = 5
+2. static => preserves the value until the program ends, restric the variable/ function to current source code file
+3. register => keep the variable in a CPU register, obsolete
+4. extern => variable/ function is defined elsewhere
+
 
 Array in C => a sequential collection of elements of the same data type occupying one continuous block of memory. The size of array depends on its data type.
 - type array_name[size] = {value_1, value_2, ...} | type array_name[] = {value_1, value_2, ...}
