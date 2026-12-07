@@ -601,7 +601,7 @@ Array in C => a sequential collection of elements of the same data type occupyin
 
 Array is used to store and manipulate the same type of data, the element in an array are stored in adjacent locations, allowing constant O(1) random access by index.
 ** for C string, char str_array[] = {'A', 'P', 'P', 'L', 'E', '\0'} is equivalent to char str_array[] = "APPLE",
-   '\0' null terminator is automatically included in the string literal **
+   for char str_array[] = "APPLE", '\0' null terminator is automatically included in the string literal **
 
 - type array_name[size] = {value_1, value_2, ...} | type array_name[] = {value_1, value_2, ...}
 
