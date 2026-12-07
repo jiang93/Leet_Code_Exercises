@@ -598,12 +598,115 @@ storage-class specifiers in C => controls the storage duration, scope and linkag
 
 
 Array in C => a sequential collection of elements of the same data type occupying one continuous block of memory. The size of array depends on its data type.
-Array is used to store and manipulate the same type of data, the element in an array are stored in adjcent locations allowing constant O(1) random access by index.
+
+Array is used to store and manipulate the same type of data, the element in an array are stored in adjacent locations, allowing constant O(1) random access by index.
+** for C string, char str_array[] = {'A', 'P', 'P', 'L', 'E', '\0'} is equivalent to char str_array[] = "APPLE",
+   '\0' null terminator is automatically included in the string literal **
+
 - type array_name[size] = {value_1, value_2, ...} | type array_name[] = {value_1, value_2, ...}
-- passing array to functions => it is automatically decays to the address of the first element
-  1. int function_name(int array_name[size]) => complier ignores the size 
-  2. int function_name(int array_name[])
-  3. int function_name(int *array_name) 
+
+#include <stdio.h>
+
+ int main(){
+   int num_array[] = {1, 2, 3, 4, 5};
+   char ch_array[] = {'C', 'H', 'A', 'R'};
+   char str_array[] = "APPLE"; // same as char str_array[] = {'A', 'P', 'P', 'L', 'E', '\0'};
+
+   printf("Size of num_array: %zu bytes\n", sizeof(num_array)); // each int is 4 bytes, 20 bytes
+   for (size_t n = 0; n < sizeof(num_array)/sizeof(num_array[0]); n++) {
+      printf("Index: %zu, value: %d\n", n, num_array[n]);
+   }
+   
+   printf("Size of ch_array: %zu bytes\n", sizeof(ch_array)); // each char is 1 byte, 4 bytes
+   for (size_t i = 0; i < sizeof(ch_array)/sizeof(str_array[0]); i++) {
+      printf("Index: %zu, value: %c\n", i, ch_array[i]);
+   }
+
+   printf("Size of str_array: %zu bytes\n", sizeof(str_array)); // 6 bytes
+   printf("%s\n", str_array);
+
+   return 0;
+}
+
+- Passing array to function in C
+1. call by value => array expression automatically decays to a pointer that points to the array/ first element
+   - int function_name(int array_name[size]) or int function_name(int array_name[]) => complier ignores the size
+   ** int array_name[size]/ int array_name[] decays to int *array_name, where array_name is a pointer that points to the array
+
+   #include <stdio.h>
+
+    void print_array(int num_array[], size_t sz_array) {
+
+        // in the function parameter, int num_array[] is auto adjusted to int *num_array
+        // num_array is a pointer that points to the first element of my_array, *num_array = &my_array[0] 
+        printf("Size of num_array: %zu bytes\n", sizeof(num_array)); // size of the pointer variable itself
+        printf("Number of elements: %zu\n", sz_array);
+
+        for (size_t n = 0; n < sz_array; n++) {
+            printf("Index: %zu, value: %d\n", n, num_array[n]);
+        }
+    }
+
+    int main(){
+        int my_array[] = {2, 4, 6, 8, 10};
+        size_t my_count = sizeof(my_array)/sizeof(my_array[0]);
+        print_array(my_array, my_count); // my_array decays to &my_array[0]
+
+        return 0;
+    }
+
+2. call by reference
+   - int function_name(int *array_name)
+
+   #include <stdio.h>
+
+    void print_array(int *array_ptr, size_t sz_array) {
+
+        // array_ptr is a pointer that points to the first element of my_array, *array_ptr = &my_array[0] 
+        printf("Size of num_array: %zu bytes\n", sizeof(array_ptr)); // size of the pointer variable itself
+        printf("Number of elements: %zu\n", sz_array);
+
+        for (size_t n = 0; n < sz_array; n++) {
+            printf("Index: %zu, value: %d\n", n, array_ptr[n]);
+        }
+    }
+
+    int main(){
+        int my_array[] = {2, 4, 6, 8, 10};
+        size_t my_count = sizeof(my_array)/sizeof(my_array[0]);
+
+        print_array(my_array, my_count); // my_array decays to &my_array[0]
+
+        return 0;
+    }
+
+#include <stdio.h>
+#include <string.h>
+
+int compare(char *a, char *b) {
+   printf("size before null terminator: %zu bytes VS %zu bytes\n", strlen(a), strlen(b)); // 5 bytes VS 6 bytes
+   return strlen(a) > strlen(b);
+}
+
+ int main(){
+
+   char first_word[] = {'A', 'P', 'P', 'L', 'E', '\0'};
+   char second_word[] = {'O', 'R', 'A', 'N', 'G', 'E', '\0'};
+
+   printf("%s VS %s\n", first_word, second_word);
+   printf("array size: %zu bytes VS %zu bytes\n", sizeof(first_word), sizeof(second_word)); // 6 bytes VS 7 bytes
+
+   int result = compare(first_word, second_word);
+   return result;
+}
+
+Return an array from function in C:
+1. return a pointer to the array passed into the function
+2. return a pointer to a static array
+3. return a pointer to a memory allocated via malloc()
+ 
+
+
 - a pointer point to an array
   int numbers[3] = {10, 20, 30};
   // numbers | &numbers[0] both valid, they both points to address of the 1st element 
