@@ -705,61 +705,87 @@ Return an array from function in C:
 2. return a pointer to a static array
 3. return a pointer to a memory allocated via malloc()
 
-
 #include <stdio.h>
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
-// call by value, return a pointer to the array passed into the function 
-char *return_to_caller(char array_input[], int count) {
-    for (size_t n = 0; n < count; n++) {
-         // check for lowercase
-        if (islower(array_input[n]) != 0) {
-            array_input[n] = toupper(array_input[n]);
+// returns a pointer that points to the array passed into the function
+// char array_input[] auto decay to char *arrat_input 
+char *return_to_caller(char array_input[], int count) { 
+    for (int n = 0; n < count; n++) { 
+        unsigned char temp = (unsigned char) array_input[n];
+        if (islower(temp) != 0) // char is lower case is islower(unsigned char a) is non-zero
+        {
+            array_input[n] = toupper(temp);
         }
-        else {
-            array_input[n] = tolower(array_input[n]);
+        else 
+        {
+            array_input[n] = tolower(temp);
         }
     }
-    // return a pointer that points to the array passed into the function
+    // return a pointer that points to the array
     return array_input;
 }
 
-char *return_to_static(char array_input[], int count) {
-    static char buffer[256];
-    for (size_t i = 0; i < 256; i++) {
-        buffer[i] = array_input[i % count] + 1;
-    }
-    buffer[255] = '\0'; 
+// returns a pointer that points to a static array defined in this function
+// local array is destroyed when the function returns, leaving a dangling pointer to dead memory that causes undefined behaviour
+char *return_to_static() {
+    static char buffer[] = "I am a static array!"; 
     return buffer;
 }
 
+// return pointer to a allocated memory 
 int *return_to_malloc(char *array_ptr, int count) {
-    int *int_ptr = (int *)malloc(sizeof(int)*count);
-    for (size_t i = 0; i < count; i++) {
-        int_ptr[i] = (unsigned char)array_ptr[i];
+    // check input arguments
+    if (array_ptr == NULL || count <= 0) {
+        return NULL;
+    }
+    // allocate memory according to the defined number of bytes
+    // caller function must free that pointer when done or else the memory block stays locked until the program exits    
+    // repeated unfreed allocations can exhaust heap/RAM
+    int *malloc_ptr = (int *)malloc(sizeof(int)*count);
+    // if allocation fails 
+    if (malloc_ptr == NULL) {
+        return NULL;
+    }
+    
+    for (int i = 0; i < count; i++) {
+        malloc_ptr[i] = (unsigned char)array_ptr[i];
     } 
-    return int_ptr;
+    return malloc_ptr;
 }
 
 int main() {
     // {'H', 'a', 'P', 'P', 'y', ' ', 'C', 'O', 'd', 'i', 'n', 'G', '!', '\0'}
+    // sizeof(word)/sizeof(word[0]), number of elements including the '\0' null terminator
     char word[] = "HaPPy COdinG!"; 
-    int word_count = sizeof(word)/sizeof(word[0]); 
-    printf("Input word: %s, total %d letters including the null teminator.\n", word, word_count); 
+    int word_count = strlen(word); 
+    printf("Input word: %s, total %d letters.\n", word, word_count); 
     return_to_caller(word, word_count);
     printf("Ouput word: %s\n", word);
-
-    char *buffer = return_to_static(word, word_count);
-    printf("Buffer word: %s\n", buffer);
+    
+    char *buffer_ptr = return_to_static();
+    printf("Buffer word: %s\n", buffer_ptr);
 
     int *num_ptr = return_to_malloc(word, word_count);
-    for (size_t n = 0; n < word_count; n++) {
-        printf("%d\n", *(num_ptr+n));
+    if (num_ptr != NULL)
+    {
+        for (int n = 0; n < word_count; n++) 
+        {
+            printf("%d\n", *(num_ptr+n));
+        }
+        free(num_ptr); // release the memory block, num_ptr ──► [freed block] (still holds an address — dangling!)
+        num_ptr = NULL; // num_ptr ──► [NULL] （now pointing to nothing) 
+            
     }
+    return 0;
 }
 
+Dynamic arrays in C => pointer to a block of memory allocated at runtime, and the array size can be changed later in the program via realloc
+- malloc, reserve a contiguous block of memory without initialization => type *ptr = (type *)malloc(sizeof(type)*num) 
+- calloc, reserve a contiguous block of memory with elements initialized to zero => type *ptr = (type *)calloc(num, sizeof(type)) 
+- realloc, Resize an existing allocated memory block => type *ptr = realloc(ptr, sizeof(type)*num);
 
 - a pointer point to an array
   int numbers[3] = {10, 20, 30};
@@ -772,4 +798,102 @@ int main() {
      - *ptr | ptr[0] => value of first element 
      - *(ptr + i) | ptr[i] => value of subsequent element
 
-Pointer and multithreading, realtime RTOS, RTOS
+static pointer => initialized once and remembers the address for the rest of the program
+
+#include <stdio.h>
+
+void demo(void)
+{
+    static char word[] = "ABC";
+
+    char *normal_ptr = word; // Initialized on every call
+    static char *static_ptr = word; // Initialized only once
+
+    printf("Normal pointer = %c, static pointer = %c\n", *normal_ptr, *static_ptr);
+    
+    normal_ptr = &word[1]; // pointer updated
+    static_ptr = &word[1]; // pointer updated
+}
+
+int main(void)
+{
+    printf("First call\n");
+    demo();
+
+    printf("Second call\n");
+    demo();
+
+    return 0;
+}
+
+Strings in C => a squence of characters terminated by/ ends with '\0' null teminator
+
+char greeting[6] = {'H', 'e', 'l', 'l', 'o', '\0'};
+char greeting[] = {'H', 'e', 'l', 'l', 'o', '\0'};
+char greeting[6] = "Hello";
+char greeting[] = "Hello";
+
+format specifies
+- %s => printf the entire string up to the first null terminator/ scanf the string until whitespace or size
+     => scanf("%[^\n]s", string) read everything up to a newline  
+- %c => printf the char array element one by one/ scanf the char array element one by one
+
+- fgets => read user input from stdin or from a file
+- fputs/ puts => print string to stdout or to a file 
+
+Array of strings in C => 2D array of char array, each char array is terminated with a '\0' null terminator
+char string_array [no_of_strings] [max_size_of_each_string]
+
+int main (){
+
+   char langs [10][15] = {
+      "PYTHON", "JAVASCRIPT", "PHP",
+      "NODE JS", "HTML", "KOTLIN", "C++",
+      "REACT JS", "RUST", "VBSCRIPT"
+   };
+
+   for (int i = 0; i < 10; i++)
+   {
+      printf("%-10s => ", langs[i]);
+      for (int n = 0; langs[i][n] != '\0'; n++) //each string ends with '\0'
+      {
+          printf("%c \t", langs[i][n]);
+      }
+      printf("\n");
+   }
+   return 0;
+}
+
+
+int main (){
+    // langs[0] points to the 'P' in "PYTHON".
+    // langs[1] points to the 'J' in "JAVASCRIPT"
+    char *langs[10] = {
+      "PYTHON", "JAVASCRIPT", "PHP",
+      "NODE JS", "HTML", "KOTLIN", "C++",
+      "REACT JS", "RUST", "VBSCRIPT"
+    };
+
+    for (int i = 0; i < 10; i++)
+    {
+       printf("%-10s => ", langs[i]);
+       for (int n = 0; langs[i][n] != '\0'; n++) //each string ends with '\0'
+       {
+           printf("%c ", *(langs[i]+n));
+           printf("%p ", (void *)(langs[i] + n));
+       }
+       printf("\n");
+    }
+    return 0;
+}
+
+Pointers in C => derived data type that stored the address of a variable/ function. It can also point to NULL.
+type *point_name, where type a pointer points to must match the type of the variable/ function
+
+Examples:
+- int *ptr => pointer to an int
+- unsigned int *pt => pointer to an unsigned int
+- float *p => pointer to a float
+- double *n => point to a double
+- char *ch => point to a char 
+- unsigned char *cp => pointer to a unsigned char 
