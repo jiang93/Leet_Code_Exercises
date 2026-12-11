@@ -775,7 +775,7 @@ int main() {
         {
             printf("%d\n", *(num_ptr+n));
         }
-        free(num_ptr); // release the memory block, num_ptr ──► [freed block] (still holds an address — dangling!)
+        free(num_ptr); // release the memory block to usage, num_ptr ──► holds the address of freed memory block (dangling!)
         num_ptr = NULL; // num_ptr ──► [NULL] （now pointing to nothing) 
             
     }
@@ -887,13 +887,138 @@ int main (){
     return 0;
 }
 
-Pointers in C => derived data type that stored the address of a variable/ function. It can also point to NULL.
-type *point_name, where type a pointer points to must match the type of the variable/ function
+Pointers in C => derived data type that stores the address of a variable/ function. It can also point to NULL.
+- data_type *point_name = &variable_name 
+- data_type *point_name = NULL; point_name = &variable_name
+    - pointer data_type must match the variable/ function type it points to
+    - * is dereferencing operator => access the variable/ function value 
+    - & is adddress-of operator => yield the address 
+
+- return_type (*function_ptr_name)(parameter_types) = function_name (& is optional for assigning a function)
+    - function pointer must point to a function with a compatible return type and parameter types
+
 
 Examples:
+
+pointer that points to a variable
+- void *p => generic object pointer that can point to any data type
 - int *ptr => pointer to an int
 - unsigned int *pt => pointer to an unsigned int
 - float *p => pointer to a float
 - double *n => point to a double
 - char *ch => point to a char 
-- unsigned char *cp => pointer to a unsigned char 
+- unsigned char *cp => pointer to a unsigned char
+
+pointer that points to a function
+-  int (*func_ptr)(int, int) = add OR int (*func_ptr)(int a, int b) = add where paramter names are optional
+   ** both int (*func_ptr)(int, int) = add AND int (*func_ptr)(int, int) = &add are valid
+   -  func_ptr(parameters) AND (*func_ptr)(parameters) both are valid. func_ptr() calls the function it pointing to
+
+pointer that points to another pointer 
+- int **ptrptr = &ptr where ptr is a pointer that points to variable 
+
+int main() {
+    // variable
+    int a = 10;
+    float b = 3.142;
+    char c[] = "hello";
+    char ch = 'A';
+    
+    // pointer
+    int *pa = &a;
+    int **ppa = &pa; // pointer to a pointer 
+    float *pb = &b;
+    char *pc = c; // same as char *pc = &c[0]
+    char *pch = &ch; // & operator needed for char data type 
+    
+    printf("Value of a: %d, address of a: %p, address of pointer to a: %p\n", *pa, (void *)pa, (void *)&pa);
+    a = 20; // update variable value
+    printf("Value of a: %d, address of a: %p, address of pointer to a: %p\n", *pa, (void *)&a, (void *)ppa);
+    printf("Value of a: %d, address of a: %p, address of pointer to a: %p\n", **ppa, (void *)pa, (void *)ppa);
+    printf("Value of b: %.3f, address of b: %p\n", *pb, (void *)pb);
+    printf("Value of c: %s, address of c: %p\n", pc, (void *)pc);
+    printf("Value of c: %c, address of c: %p\n", *pc, (void *)pc);
+    printf("Value of c: %c, address of c: %p\n", *(pc + 1), (void *)(pc+1));
+    printf("Value of c: %c, address of c: %p\n", *(pc + 2), (void *)(pc+2));
+    printf("Value of c: %c, address of c: %p\n", *(pc + 3), (void *)(pc+3));
+    printf("Value of c: %c, address of c: %p\n", *(pc + 4), (void *)(pc+4));
+    printf("Value of char: %c, address of char: %p\n", *pch, (void *)pch);
+    
+    printf("Size of int pointer: %zu\n", sizeof(pa)); // 8 bytes
+    printf("Size of float pointer: %zu\n", sizeof(pb));
+    printf("Size of string pointer: %zu\n", sizeof(pc));
+    printf("Size of char pointer: %zu\n", sizeof(pch));
+    
+    return 0;
+}
+
+** Every successful malloc/ calloc/ realloc must be freed and set to NULL after use.
+malloc/ calloc => allocator => reuse mapped memory from free list OR call brk()/mmmap() for new memory (OS add page-table entries)
+
+1. Memory leak => the block of memory stays alive until program terminates if malloc/ alloc is never freed
+   memory can be silently wasted or accumulates over times until the process running out of memory 
+   free(pointer_name) => allocator release memory block back to free list or
+
+2. Dangling pointer => pointer that stores the address of an release memory block
+   memory released can be reused by the allocator or invalid if it is unmapped by the OS 
+   point_name = NULL
+
+Dereferencing a NULL pointer or a dangling pointer
+
+- NULL pointer => crash/ segmentation fault
+  NULL pointer holds the address 0x0 which is not in the free list and also nevered mapped by the OS
+- dangling pointer => slient corruption or crash
+  if memory mapped in the free list is being reused, it can overwrites and read the wrong data
+  if memory unmapped by OS, it will crash the program 
+
+** check for NULL before dereferencing a pointer => if (ptr == NULL) or if (!ptr)
+** prevent dangling pointers => set pointer to NULL 
+
+#include <stdlib.h>
+#include <stdio.h>
+
+char *assign_string() {
+    char *string_ptr = (char *)malloc(sizeof(char)*6);
+    if (string_ptr == NULL) {
+        return NULL;
+    }
+    string_ptr[0] = 'H';
+    string_ptr[1] = 'E';
+    string_ptr[2] = 'L';
+    string_ptr[3] = 'L';
+    string_ptr[4] = 'O';
+    string_ptr[5] = '\0';
+    
+    return string_ptr;
+}
+int main() {
+    char *malloc_ptr = assign_string();
+    for (int i = 0; i < 6; i++) {
+        printf("Address: %p, value: %c\n", (void *)(malloc_ptr + i), *(malloc_ptr + i));
+    }
+    printf("free memory block...\n");
+    free(malloc_ptr); // dangling pointer, read wrong data 
+    for (int i = 0; i < 6; i++) {
+        printf("Address: %p, value: %c\n", (void *)(malloc_ptr + i), *(malloc_ptr + i));
+    }
+    printf("set pointer to NULL...\n");
+    malloc_ptr = NULL;
+    
+    int *p = NULL;
+    printf("before\n");
+    printf("pointer points to address: %p\n", (void *)p); // nil OR 0000000000000000
+    // -------- program crash, following lines not printed --------// 
+    printf("pointer points to value: %d\n", *p);
+    printf("after\n"); 
+    return 0;
+}
+
+Pointer arithmetic
+Array of pointers
+Pointer to pointer
+Passing pointers to functions 
+Return pointer from functions 
+
+Array of pointers => each pointer in the arrays stores a memory address
+- int *ptr[3] = {NULL} OR int *ptr[3] = [0];
+- static int *ptr[3]
