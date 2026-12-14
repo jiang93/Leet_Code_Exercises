@@ -791,6 +791,7 @@ Dynamic arrays in C => pointer to a block of memory allocated at runtime, and th
   int numbers[3] = {10, 20, 30};
   // numbers | &numbers[0] both valid, they both points to address of the 1st element 
   int *array_ptr = numbers; 
+
   1. address
      - ptr => address of first element
      - (ptr + i) => address of subsequent element
@@ -888,6 +889,7 @@ int main (){
 }
 
 Pointers in C => derived data type that stores the address of a variable/ function. It can also point to NULL.
+
 - data_type *point_name = &variable_name 
 - data_type *point_name = NULL; point_name = &variable_name
     - pointer data_type must match the variable/ function type it points to
@@ -900,7 +902,7 @@ Pointers in C => derived data type that stores the address of a variable/ functi
 
 Examples:
 
-pointer that points to a variable
+1. pointer that points to a variable
 - void *p => generic object pointer that can point to any data type
 - int *ptr => pointer to an int
 - unsigned int *pt => pointer to an unsigned int
@@ -909,12 +911,12 @@ pointer that points to a variable
 - char *ch => point to a char 
 - unsigned char *cp => pointer to a unsigned char
 
-pointer that points to a function
+2. pointer that points to a function (function pointer)
 -  int (*func_ptr)(int, int) = add OR int (*func_ptr)(int a, int b) = add where paramter names are optional
    ** both int (*func_ptr)(int, int) = add AND int (*func_ptr)(int, int) = &add are valid
    -  func_ptr(parameters) AND (*func_ptr)(parameters) both are valid. func_ptr() calls the function it pointing to
 
-pointer that points to another pointer 
+3. pointer that points to another pointer 
 - int **ptrptr = &ptr where ptr is a pointer that points to variable 
 
 int main() {
@@ -1013,12 +1015,53 @@ int main() {
     return 0;
 }
 
-Pointer arithmetic
-Array of pointers
-Pointer to pointer
-Passing pointers to functions 
-Return pointer from functions 
+Wild pointer => pointer that holds uninitialized address (e.g., char *p, int *arr_p[3])
+             => complier reserve exact n number of byters for the pointer variable, containing grabage data from previous function
 
-Array of pointers => each pointer in the arrays stores a memory address
-- int *ptr[3] = {NULL} OR int *ptr[3] = [0];
-- static int *ptr[3]
+1. wild pointer is random and cannot be checked (e.g., if (p == NULL)
+2. slient corruption if grabage data happens to be a valid address from the free list
+3. crash/ segmentation fault if grabage data happens to be a unmapped adddress
+
+Array of pointers => each pointer in the array stores a memory address
+
+int *ptr[3] = {NULL} OR int *ptr[3] = {0} OR static int *ptr[3] 
+- an array (array of 3 pointers), int *ptr[0], int *ptr[1] and int *ptr[2] are pointers that stores a memory address
+
+int (*ptr)[3] = NULL or int (*ptr)[3] = 0
+- a pointer (points to an array of 3 integers)
+- (ptr + 0)|ptr[0] => points to start adddress/ row 0, 
+                      (ptr + 1)|ptr[1] points to start address + 12 bytes/ row 1 
+                                       (ptr + 2)|ptr[2] points to start adddress + 24 bytes/ row 2
+
+static int *ptr/ static int *arr_ptr[3]
+- a static pointer/ array of pointers that stores and remembers the memory address until the program ends.
+
+#include <stdio.h>
+
+void demo() {
+    static int a = 10, b = 20, c = 30;
+    int *normal_ptr[3] = {0};
+    static int *static_ptr[3];
+
+    for (int i = 0; i < 3; i++) {
+        printf("normal_ptr[%d]: %p\n", i, (void *)normal_ptr[i]);
+        printf("static_ptr[%d]: %p\n", i, (void *)static_ptr[i]);
+    }
+
+    normal_ptr[0] = static_ptr[0] = &a;
+    normal_ptr[1] = static_ptr[1] = &b;
+    normal_ptr[2] = static_ptr[2] = &c;
+}
+
+int main(void)
+{
+    // normal_ptr reset to null every function call 
+    // static_ptr remembers the address 
+    printf("First function call\n");
+    demo();
+
+    printf("\nSecond function call\n");
+    demo();
+
+    return 0;
+}
