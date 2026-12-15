@@ -628,10 +628,38 @@ Array is used to store and manipulate the same type of data, the element in an a
    return 0;
 }
 
+Array-to-pointer decay in C 
+For array expression, the array is automatically decays to a pointer to its first element. int arr[] = {1, 2, 3}, arr of type int * = &arr[0]
+For array parameter, array is automatically adjusted to a pointer. void f(int a[3]) or void f(int a[]) are both adjusted to void f(int *a) where int *a points the first element.
+void f(int a[][5]) => void f(int (*a)[5]) AND void f(int a[3][5]) => void f(int (*a)[5]) where a is a pointer points to 5 integers 
+
+int main(void)
+{
+    // arr = &arr[0], arr decays to the address of its first element
+    // *arr = arr[0], value of first element 
+    // (arr + i), address of i element
+    // *(arr + i) | arr[i], value of i element
+    int arr[3] = {100, 200, 300};
+    printf("array address: %p, size: %zu bytes\n", arr, sizeof(arr));
+    printf("element address: %p, %p, %p\n", &arr[0], &arr[1], &arr[2]);
+    
+    for (int i = 0; i < 3; i++) {
+        printf("array-to-pointer decay address: %p, value: %d\n", (void *)(arr + i), *(arr + i));
+    }
+    
+    // arr = &arr[0], so int *p = &arr[0]
+    int *p = arr; 
+    for (int n = 0; n < 3; n++) {
+        printf("address stored in pointer: %p, value: %d\n", (void *)(p + n), *(p + n));
+    }
+    return 0;
+}
+
 - Passing array to function in C
-1. call by value => array expression automatically decays to a pointer that points to the array/ first element
-   - int function_name(int array_name[size]) or int function_name(int array_name[]) => complier ignores the size
-   ** int array_name[size]/ int array_name[] decays to int *array_name, where array_name is a pointer that points to the array
+1. call by value => array parameter automatically decays to a pointer that points to the first element
+   - int function_name(int array_name[size]) OR int function_name(int array_name[])
+        - size is ignored by the complier, int array_name[size]/ int array_name[] decays to int *array_name
+        - array_name is a pointer that points to the array
 
    #include <stdio.h>
 
@@ -788,9 +816,11 @@ Dynamic arrays in C => pointer to a block of memory allocated at runtime, and th
 - realloc, Resize an existing allocated memory block => type *ptr = realloc(ptr, sizeof(type)*num);
 
 - a pointer point to an array
+
+  // numbers decays to &numbers[0] which points to the 1st element 
   int numbers[3] = {10, 20, 30};
-  // numbers | &numbers[0] both valid, they both points to address of the 1st element 
-  int *array_ptr = numbers; 
+  // int *ptr = numbers = &numbers[0]
+  int *ptr = numbers; 
 
   1. address
      - ptr => address of first element
@@ -865,7 +895,6 @@ int main (){
    return 0;
 }
 
-
 int main (){
     // langs[0] points to the 'P' in "PYTHON".
     // langs[1] points to the 'J' in "JAVASCRIPT"
@@ -890,8 +919,8 @@ int main (){
 
 Pointers in C => derived data type that stores the address of a variable/ function. It can also point to NULL.
 
-- data_type *point_name = &variable_name 
-- data_type *point_name = NULL; point_name = &variable_name
+- data_type *pointer_name = &variable_name 
+- data_type *pointer_name = NULL; pointer_name = &variable_name
     - pointer data_type must match the variable/ function type it points to
     - * is dereferencing operator => access the variable/ function value 
     - & is adddress-of operator => yield the address 
@@ -899,11 +928,10 @@ Pointers in C => derived data type that stores the address of a variable/ functi
 - return_type (*function_ptr_name)(parameter_types) = function_name (& is optional for assigning a function)
     - function pointer must point to a function with a compatible return type and parameter types
 
-
 Examples:
 
 1. pointer that points to a variable
-- void *p => generic object pointer that can point to any data type
+- void *p => generic object pointer that can point to any data type, and can be typecasted to any type
 - int *ptr => pointer to an int
 - unsigned int *pt => pointer to an unsigned int
 - float *p => pointer to a float
@@ -912,6 +940,7 @@ Examples:
 - unsigned char *cp => pointer to a unsigned char
 
 2. pointer that points to a function (function pointer)
+
 -  int (*func_ptr)(int, int) = add OR int (*func_ptr)(int a, int b) = add where paramter names are optional
    ** both int (*func_ptr)(int, int) = add AND int (*func_ptr)(int, int) = &add are valid
    -  func_ptr(parameters) AND (*func_ptr)(parameters) both are valid. func_ptr() calls the function it pointing to
@@ -1025,13 +1054,42 @@ Wild pointer => pointer that holds uninitialized address (e.g., char *p, int *ar
 Array of pointers => each pointer in the array stores a memory address
 
 int *ptr[3] = {NULL} OR int *ptr[3] = {0} OR static int *ptr[3] 
-- an array (array of 3 pointers), int *ptr[0], int *ptr[1] and int *ptr[2] are pointers that stores a memory address
+- an array of 3 integer pointers
 
-int (*ptr)[3] = NULL or int (*ptr)[3] = 0
-- a pointer (points to an array of 3 integers)
-- (ptr + 0)|ptr[0] => points to start adddress/ row 0, 
-                      (ptr + 1)|ptr[1] points to start address + 12 bytes/ row 1 
-                                       (ptr + 2)|ptr[2] points to start adddress + 24 bytes/ row 2
+ptr is an array of 3 element (int *[3]), each element is an int pointer(int *)
+before decay: int *ptr[3] => type int *[3]
+after decay: ptr is converted to &ptr[0] 
+
+ptr[3] = {ptr[0], ptr[1], ptr[2]}, ptr[0] = &a, ptr[1] = &b, ptr[2] = &c
+ptr 
+
+ptr[0] (int *) ──→ [a: 10]
+ptr[1] (int *) ──→ [b: 20]
+ptr[2] (int *) ──→ [c: 30]
+
+  1. address
+     - ptr => address of the first element &ptr[0]. the address of n element in ptr array, &ptr[n]
+     - *ptr | ptr[0] => address stored in the ptr[0]
+     - *(ptr + n) | ptr[n] => address stored in ptr[n]  
+  2. dereference
+     - **ptr | *ptr[0] => value that ptr[0] points to 
+     - **(ptr + n) | *ptr[n] => value that ptr[n] points to 
+
+Pointer points to 2D array
+
+ptr ──→ [row 0][1 2 3]
+        [row 1][4 5 6]
+        [row 2][7 8 9]
+
+Pointer points to an array of 3 integers (stores the address of the array)
+- int (*ptr)[3] = NULL or int (*ptr)[3] = 0
+- ptr is pointer that stores the address of row 0
+- (ptr + n) => computes the adddress of row n, which is equivalent to the address stored by ptr + 12*n bytes
+- *(ptr + n) | ptr[n] => row n (array of 3 integers), which also evaluates the address of the first element of row n 
+- *(*(ptr + n)) | *ptr[n] => first element of row n 
+- *(ptr + n) + c | ptr[n] + c => an element in row n, which evaluates the address of the element
+- *(*(ptr + n) + c) | *(ptr[n] + c) => value of the element
+
 
 static int *ptr/ static int *arr_ptr[3]
 - a static pointer/ array of pointers that stores and remembers the memory address until the program ends.
