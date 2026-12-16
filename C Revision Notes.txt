@@ -931,13 +931,42 @@ Pointers in C => derived data type that stores the address of a variable/ functi
 Examples:
 
 1. pointer that points to a variable
-- void *p => generic object pointer that can point to any data type, and can be typecasted to any type
+- void *p => generic object pointer that can point to any data type, and can be typecast to any type
+  void *p = &a, int *ptr = (int *)p where p is a pointer than can point to any data type, ptr and p store/ point to the same address
+  void pointer cannot be dereferenced as void has no type, *p in this case is invalid 
+
 - int *ptr => pointer to an int
 - unsigned int *pt => pointer to an unsigned int
 - float *p => pointer to a float
 - double *n => point to a double
 - char *ch => point to a char 
 - unsigned char *cp => pointer to a unsigned char
+
+int main()
+{
+    // general pointer that can point to any data type and typecasted to any type
+   void *arr[3];
+
+   int a = 100;
+   float b = 20.5;
+   char *c = "Hello"; // c = &c[0] = 'H'
+   printf("%s\n", c); // prints until c encounters '\0' terminator in memory
+
+   arr[0] = &a;
+   arr[1] = &b;
+   // arr[2] stores address of c, c stores the address of c[0]
+   // (char *)arr[2] = &c => (char **)arr[2] = c = &c[0]
+   arr[2] = &c; 
+
+   //printf("Address: %p\n", (void *)arr[0]); this is valid 
+   //printf("Address: %p, value: %d", (void *)arr[0], *arr[0]); dereference void pointer invalid
+   
+   printf("Address: %p, value: %d\n", (void *)arr[0], *((int *)arr[0]));
+   printf("Address: %p, value: %.2f\n", (void *)arr[1], *((float *)arr[1]));
+   printf("Address: %p, value: %s\n", (void *)arr[2], *((char **)arr[2]));
+
+   return 0;
+}
 
 2. pointer that points to a function (function pointer)
 
@@ -1056,43 +1085,110 @@ Array of pointers => each pointer in the array stores a memory address
 int *ptr[3] = {NULL} OR int *ptr[3] = {0} OR static int *ptr[3] 
 - an array of 3 integer pointers
 
-ptr is an array of 3 element (int *[3]), each element is an int pointer(int *)
-before decay: int *ptr[3] => type int *[3]
-after decay: ptr is converted to &ptr[0] 
+ptr[3] = {ptr[0], ptr[1], ptr[2]} where ptr[0] = &a, ptr[1] = &b, ptr[2] = &c
 
-ptr[3] = {ptr[0], ptr[1], ptr[2]}, ptr[0] = &a, ptr[1] = &b, ptr[2] = &c
-ptr 
+ptr is an array of 3 element, each element is a int pointer (int *)
+before decay, int *ptr[3] => type int *[3]
+after decay: ptr = &ptr[0], *ptr => ptr[0], **ptr => *ptr[0] => a
 
-ptr[0] (int *) ──→ [a: 10]
-ptr[1] (int *) ──→ [b: 20]
-ptr[2] (int *) ──→ [c: 30]
+ptr ──→ [ptr[0]] (int *) ──→ [a: 10]
+        [ptr[1]] (int *) ──→ [b: 20]
+        [ptr[2]] (int *) ──→ [c: 30]
 
   1. address
-     - ptr => address of the first element &ptr[0]. the address of n element in ptr array, &ptr[n]
-     - *ptr | ptr[0] => address stored in the ptr[0]
-     - *(ptr + n) | ptr[n] => address stored in ptr[n]  
+     - ptr | &ptr[0] => address of first element in ptr array
+     - ptr + n | &ptr[n] => address of n element in ptr array  
+     - *ptr | ptr[0] => address stored in the ptr[0] element
+     - *(ptr + n) | ptr[n] => address stored in ptr[n] element
   2. dereference
      - **ptr | *ptr[0] => value that ptr[0] points to 
      - **(ptr + n) | *ptr[n] => value that ptr[n] points to 
 
 Pointer points to 2D array
+int (*ptr)[3] = NULL or int (*ptr)[3] = 0 or int(*ptr)[3] = array_2d
+ptr is a pointer that points to an array of 3 integers (stores the address of array_2d/ row 0)
 
-ptr ──→ [row 0][1 2 3]
-        [row 1][4 5 6]
-        [row 2][7 8 9]
+int (*ptr) => type int (*)[3]
+    ptr => array_2d, ptr stores address of row 0 of array_2d
+        *ptr => array_2d[row 0], *ptr decays to the address of first element in row 0
+            **ptr => *array_2d[row 0] => value of first element in row 0
 
-Pointer points to an array of 3 integers (stores the address of the array)
-- int (*ptr)[3] = NULL or int (*ptr)[3] = 0
-- ptr is pointer that stores the address of row 0
-- (ptr + n) => computes the adddress of row n, which is equivalent to the address stored by ptr + 12*n bytes
-- *(ptr + n) | ptr[n] => row n (array of 3 integers), which also evaluates the address of the first element of row n 
-- *(*(ptr + n)) | *ptr[n] => first element of row n 
-- *(ptr + n) + c | ptr[n] + c => an element in row n, which evaluates the address of the element
-- *(*(ptr + n) + c) | *(ptr[n] + c) => value of the element
+ptr     ──→ [row 0][1 2 3]
+ptr + 1 ──→ [row 1][4 5 6]
+ptr + 2 ──→ [row 2][7 8 9]
 
+  1. address
+     - ptr | &ptr[0] => address of row 0
+     - (ptr + n) | &ptr[n] => address of row n
+     - *ptr | ptr[0] => row 0, which is also the address of first element in row 0
+     - *(ptr + n) | ptr[n] => row n, which is also the address of first element in row n 
+     - *(ptr + n) + c | ptr[n] + c => address of c element in row n 
+
+  2. values
+     - **ptr | *ptr[0] => value of first element in row 0
+     - *(*(ptr + n)) | *ptr[n] => value of first element in row n 
+     - *(*(ptr + n) + c) | *(ptr[n] + c) => value of c element in row n 
 
 static int *ptr/ static int *arr_ptr[3]
 - a static pointer/ array of pointers that stores and remembers the memory address until the program ends.
+
+#include <stdio.h>
+
+int main() {
+
+   // pointer to an array
+   // arr decays to &arr[0]
+   int arr[] = {10, 20, 30};
+   // transverse an array using base address
+   printf("Transverse an array using a pointer...\n");
+   for (int i = 0; i < 3; i++) 
+   {
+      printf("arr[%d]: address: %p value: %d\n", i, (void *)(arr + i), *(arr + i));
+   }
+
+   // array of pointers
+   // arr_ptr[3] = {arr_ptr[0], arr_ptr[1], arr_ptr[2]}, arr_ptr[0] = &arr[0], arr_ptr[1] = &arr[1], arr_ptr[2] = &arr[2]
+   // after decay, arr_ptr = &arr_ptr[0], *arr_ptr = arr_ptr[0] = &arr[0], **arr_ptr = *arr_ptr[0] = arr[0]
+   int *arr_ptr[3] = {&arr[0], &arr[1], &arr[2]};
+   // transverse an array using array of pointers
+   printf("Transverse an array using an array of pointers, size %zu bytes\n", sizeof(arr_ptr));
+   for (int i = 0; i < 3; i++) 
+   {
+      printf("arr_ptr[%d]: address: %p value: %d\n", i, (void *)(arr_ptr[i]), *(arr_ptr[i]));
+   }
+
+   int a = 100, b = 200, c = 300;
+   // new_arr_ptr[3] = {new_arr_ptr[0], new_arr_ptr[1], new_arr_ptr[2]}
+   // after decay, new_arr_ptr = &new_arr_ptr[0], *new_arr_ptr = new_arr_ptr[0] = &a, **new_arr_ptr = *new_arr_ptr[0] = a
+   // new_arr_ptr + 1 = &new_arr_ptr[1], *(new_arr_ptr + 1) = new_arr_ptr[1] = &b, **(new_arr_ptr + 1) = *new_arr_ptr[1] = b 
+   int *new_arr_ptr[3] = {&a, &b, &c};
+      // transverse values using array of pointers
+   printf("Transverse an array using an array of pointers, size %zu bytes\n", sizeof(new_arr_ptr));
+   for (int i = 0; i < 3; i++)
+   {
+      printf("new_arr_ptr[%d]: address: %p value: %d\n", i, (void *)*(new_arr_ptr + i), **(new_arr_ptr + i));
+   }
+
+   // 2D array of 3 rows and 4 columns
+   int arr_2d[4][3] = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}, {10, 11, 12}};
+   // a pointer that points to array of 3 integers
+   int (*row_ptr)[3] = arr_2d;
+
+   // row_ptr = &arr_2d[row=0], *row_ptr = &arr_2d[row=0][col=0], **row_ptr = arr_2d[row=0][col=0]
+   // row_ptr + 1 = &arr_2d[row=1], *(row_ptr + 1) = &arr_2d[row=1][col=0], **(row_ptr + 1) = arr_2d[row=1][col=0]
+   // *(row_ptr + 1) + 1 = &arr_2d[row=1][col=1], *(*(row_ptr + 1) + 1) = arr_2d[row=1][col=1]
+   printf("Transverse 2D array using a pointer, size %zu bytes\n", sizeof(*row_ptr));
+   for (int r = 0; r < 4; r++)
+   {
+      printf("Row %d address: %p\n", r, (void *)(row_ptr + r));
+      for (int c = 0; c < 3; c++) 
+      {
+         printf("Element %d address: %p, value: %d\n", c, (void *)(*(row_ptr + r) + c), *(*(row_ptr + r) + c));
+      }
+   }
+
+   return 0;
+}
 
 #include <stdio.h>
 
@@ -1123,3 +1219,21 @@ int main(void)
 
     return 0;
 }
+
+Const pointer VS pointer to a const 
+- whether the adddress stored in the pointer can change 
+- whether the value at the address can change
+
+1. const pointer
+   - pointer itself is const, data_type *const pointer_name = &variable
+   - it cannot point to a different address after initialization
+   - value at the address can change
+2. pointer to a const
+   - pointer points to a address of a const value, const data_type *point_name = &variable
+   - value at the address cannot change 
+   - pointer can point to a different address
+2. const pointer point to a const 
+   - pointer itself is const and pointing to a const value, const data_type *const point_name = &variable
+   - value at the address cannot change 
+   - point cannot point to a different address after initialization 
+
